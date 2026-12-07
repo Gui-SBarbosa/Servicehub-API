@@ -23,6 +23,7 @@ public class ServiceOffering {
     public ServiceOffering(String title, String description, BigDecimal price, ServiceCategory category, UserAccount provider) { update(title, description, price, category); this.provider = provider; }
     public void update(String title, String description, BigDecimal price, ServiceCategory category) { this.title = title; this.description = description; this.price = price; this.category = category; }
     public void deactivate() { active = false; }
+    public void setActive(boolean active) { this.active = active; }
     @PrePersist void created() { LocalDateTime now = LocalDateTime.now(); createdAt = now; updatedAt = now; }
     @PreUpdate void updated() { updatedAt = LocalDateTime.now(); }
 }

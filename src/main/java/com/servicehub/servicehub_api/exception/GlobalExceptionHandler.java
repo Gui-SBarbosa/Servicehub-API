@@ -5,10 +5,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
@@ -60,6 +63,20 @@ public class GlobalExceptionHandler {
                 "Um ou mais campos estão inválidos.", request);
         problem.setProperty("errors", errors);
         return problem;
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException exception, HttpServletRequest request) {
+        Class<?> requiredType = exception.getRequiredType();
+        String detail = requiredType != null && requiredType.isEnum()
+                ? "Valor inválido para '" + exception.getName() + "'. Valores aceitos: " + Arrays.toString(requiredType.getEnumConstants())
+                : "Valor inválido para o parâmetro '" + exception.getName() + "'.";
+        return ProblemSupport.build(HttpStatus.BAD_REQUEST, ProblemTypes.VALIDATION_ERROR, detail, request);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ProblemDetail handleMalformedJson(HttpServletRequest request) {
+        return ProblemSupport.build(HttpStatus.BAD_REQUEST, ProblemTypes.VALIDATION_ERROR, "JSON malformado.", request);
     }
 
     @ExceptionHandler(Exception.class)

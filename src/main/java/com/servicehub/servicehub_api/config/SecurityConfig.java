@@ -41,8 +41,8 @@ public class SecurityConfig {
         return http.csrf(csrf -> csrf.disable()).cors(cors -> cors.configurationSource(corsConfigurationSource)).httpBasic(basic -> basic.disable()).formLogin(login -> login.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .exceptionHandling(e -> e.authenticationEntryPoint(problemDetailSecurityHandlers).accessDeniedHandler(problemDetailSecurityHandlers))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers("/health", "/actuator/health", "/api/v1/info", "/api/v1/auth/register", "/api/v1/auth/login", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/services/**").permitAll()
+                        .requestMatchers("/actuator/health", "/api/v1/info", "/api/v1/auth/register", "/api/v1/auth/login", "/docs", "/docs/**", "/api-docs/**", "/swagger-ui/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/services/**", "/api/v1/reviews/**").permitAll()
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .addFilterBefore(new RequestIdFilter(), DisableEncodeUrlFilter.class)
