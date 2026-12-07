@@ -80,9 +80,12 @@ DB_SHOW_SQL=true
 FLYWAY_ENABLED=true
 JWT_SECRET=use-a-secret-with-at-least-32-characters
 JWT_EXPIRATION_MINUTES=60
+CORS_ALLOWED_ORIGINS=http://localhost:5173
 ```
 
 `JWT_SECRET` deve conter pelo menos 32 caracteres. Não versione o arquivo `.env`, pois ele pode conter credenciais.
+
+`CORS_ALLOWED_ORIGINS` aceita uma lista separada por vírgulas de origens autorizadas a consumir a API a partir do navegador (nunca use `*`). Sem essa variável, o padrão é `http://localhost:5173`.
 
 ## Executar localmente
 
@@ -125,7 +128,7 @@ Nunca altere uma migration já aplicada. Crie uma nova migration versionada para
 ### Cadastrar um cliente
 
 ```http
-POST /api/auth/register
+POST /api/v1/auth/register
 Content-Type: application/json
 
 {
@@ -142,7 +145,7 @@ Para cadastrar um prestador, defina `"role": "PROVIDER"`. O cadastro público re
 ### Autenticar
 
 ```http
-POST /api/auth/login
+POST /api/v1/auth/login
 Content-Type: application/json
 
 {
@@ -163,10 +166,10 @@ Authorization: Bearer <accessToken>
 
 | Método | Endpoint | Descrição |
 | --- | --- | --- |
-| `POST` | `/api/auth/register` | Cria uma conta de cliente ou prestador. |
-| `POST` | `/api/auth/login` | Retorna um token de acesso JWT. |
-| `GET` | `/api/services` | Lista serviços ativos. |
-| `GET` | `/api/services/{id}` | Busca um serviço. |
+| `POST` | `/api/v1/auth/register` | Cria uma conta de cliente ou prestador. |
+| `POST` | `/api/v1/auth/login` | Retorna um token de acesso JWT. |
+| `GET` | `/api/v1/services` | Lista serviços ativos (paginado). |
+| `GET` | `/api/v1/services/{id}` | Busca um serviço. |
 | `GET` | `/health` | Health check da aplicação. |
 | `GET` | `/actuator/health` | Health check do Spring Boot. |
 
@@ -174,23 +177,25 @@ Authorization: Bearer <accessToken>
 
 | Método | Endpoint | Papel necessário | Descrição |
 | --- | --- | --- | --- |
-| `GET` | `/api/users/me` | Qualquer | Retorna o usuário atual. |
-| `POST` | `/api/services` | `PROVIDER` | Publica um serviço. |
-| `GET` | `/api/services/mine` | `PROVIDER` | Lista os serviços do prestador. |
-| `PUT` | `/api/services/{id}` | Prestador dono ou `ADMIN` | Atualiza um serviço. |
-| `DELETE` | `/api/services/{id}` | Prestador dono ou `ADMIN` | Desativa logicamente um serviço. |
-| `POST` | `/api/service-requests` | `CLIENT` | Contrata um serviço. |
-| `GET` | `/api/service-requests/mine` | `CLIENT` | Lista as solicitações do cliente. |
-| `GET` | `/api/service-requests/provider` | `PROVIDER` | Lista solicitações dos serviços do prestador. |
-| `PATCH` | `/api/service-requests/{id}/status` | Cliente/prestador envolvido ou `ADMIN` | Altera o status conforme a máquina de estados. |
-| `POST` | `/api/reviews` | Cliente da solicitação | Cria uma avaliação para solicitação concluída. |
+| `GET` | `/api/v1/users/me` | Qualquer | Retorna o usuário atual. |
+| `POST` | `/api/v1/services` | `PROVIDER` | Publica um serviço. |
+| `GET` | `/api/v1/services/mine` | `PROVIDER` | Lista os serviços do prestador (paginado). |
+| `PUT` | `/api/v1/services/{id}` | Prestador dono ou `ADMIN` | Atualiza um serviço. |
+| `DELETE` | `/api/v1/services/{id}` | Prestador dono ou `ADMIN` | Desativa logicamente um serviço. |
+| `POST` | `/api/v1/service-requests` | `CLIENT` | Contrata um serviço. |
+| `GET` | `/api/v1/service-requests/mine` | `CLIENT` | Lista as solicitações do cliente (paginado). |
+| `GET` | `/api/v1/service-requests/provider` | `PROVIDER` | Lista solicitações dos serviços do prestador (paginado). |
+| `PATCH` | `/api/v1/service-requests/{id}/status` | Cliente/prestador envolvido ou `ADMIN` | Altera o status conforme a máquina de estados. |
+| `POST` | `/api/v1/reviews` | Cliente da solicitação | Cria uma avaliação para solicitação concluída. |
+
+Os endpoints de listagem aceitam os parâmetros padrão do Spring Data (`page`, `size`, `sort`); cada recurso só aceita ordenação pelos campos que expõe (id, datas e os próprios campos do domínio).
 
 A documentação interativa OpenAPI está disponível em `/swagger-ui/index.html` enquanto a aplicação estiver em execução.
 
 ## Exemplo de criação de serviço
 
 ```http
-POST /api/services
+POST /api/v1/services
 Authorization: Bearer <provider-token>
 Content-Type: application/json
 

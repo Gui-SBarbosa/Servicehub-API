@@ -1,5 +1,6 @@
 package com.servicehub.servicehub_api.repository;
 import com.servicehub.servicehub_api.model.ServiceOffering;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import java.util.List;
-public interface ServiceOfferingRepository extends JpaRepository<ServiceOffering, Long> { List<ServiceOffering> findByActiveTrue(); List<ServiceOffering> findByProviderId(Long providerId); }
+public interface ServiceOfferingRepository extends JpaRepository<ServiceOffering, Long> { Page<ServiceOffering> findByActiveTrue(Pageable pageable); Page<ServiceOffering> findByProviderId(Long providerId, Pageable pageable); }
