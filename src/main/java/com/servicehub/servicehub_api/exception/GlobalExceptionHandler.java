@@ -6,6 +6,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -77,6 +78,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ProblemDetail handleMalformedJson(HttpServletRequest request) {
         return ProblemSupport.build(HttpStatus.BAD_REQUEST, ProblemTypes.VALIDATION_ERROR, "JSON malformado.", request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ProblemDetail handleAccessDenied(HttpServletRequest request) {
+        return ProblemSupport.build(HttpStatus.FORBIDDEN, ProblemTypes.FORBIDDEN, "Você não tem permissão para executar esta ação.", request);
     }
 
     @ExceptionHandler(Exception.class)
