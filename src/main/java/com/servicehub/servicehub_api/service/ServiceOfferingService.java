@@ -2,6 +2,7 @@ package com.servicehub.servicehub_api.service;
 
 import com.servicehub.servicehub_api.dto.*;
 import com.servicehub.servicehub_api.exception.BusinessRuleException;
+import com.servicehub.servicehub_api.exception.ForbiddenException;
 import com.servicehub.servicehub_api.exception.ResourceNotFoundException;
 import com.servicehub.servicehub_api.model.*;
 import com.servicehub.servicehub_api.repository.ServiceOfferingRepository;
@@ -39,7 +40,7 @@ public class ServiceOfferingService {
     public ServiceOfferingResponse create(ServiceOfferingRequest request) {
         UserAccount user = current.get();
         if (user.getRole() != Role.PROVIDER)
-            throw new BusinessRuleException("Somente prestadores podem publicar serviços");
+            throw new ForbiddenException("Somente prestadores podem publicar serviços");
         return ServiceOfferingResponse.from(services.save(new ServiceOffering(required(request.title(), "Título"),
                 InputSanitizer.text(request.description()), request.price(), request.category(), user)));
     }
@@ -48,7 +49,7 @@ public class ServiceOfferingService {
     public Page<ServiceOfferingResponse> mine(Pageable pageable) {
         UserAccount user = current.get();
         if (user.getRole() != Role.PROVIDER)
-            throw new BusinessRuleException("Somente prestadores possuem serviços publicados");
+            throw new ForbiddenException("Somente prestadores possuem serviços publicados");
         return services.findByProviderId(user.getId(), SortSanitizer.restrict(pageable, ALLOWED_SORT))
                 .map(ServiceOfferingResponse::from);
     }
@@ -74,7 +75,7 @@ public class ServiceOfferingService {
     private void authorizeProviderOrAdmin(ServiceOffering service) {
         UserAccount user = current.get();
         if (user.getRole() != Role.ADMIN && !service.getProvider().getId().equals(user.getId()))
-            throw new BusinessRuleException("Você não pode alterar este serviço");
+            throw new ForbiddenException("Você não pode alterar este serviço");
     }
 
     private String required(String value, String field) {

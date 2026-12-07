@@ -2,6 +2,7 @@ package com.servicehub.servicehub_api.service;
 import com.servicehub.servicehub_api.dto.*;
 import com.servicehub.servicehub_api.exception.BusinessRuleException;
 import com.servicehub.servicehub_api.exception.DuplicateResourceException;
+import com.servicehub.servicehub_api.exception.UnauthorizedException;
 import com.servicehub.servicehub_api.model.*;
 import com.servicehub.servicehub_api.repository.UserAccountRepository;
 import com.servicehub.servicehub_api.security.JwtService;
@@ -20,8 +21,8 @@ public class AuthService {
         return UserResponse.from(users.save(user));
     }
     @Transactional(readOnly = true) public AuthResponse login(LoginRequest request) {
-        UserAccount user = users.findByEmail(InputSanitizer.email(request.email())).orElseThrow(() -> new BusinessRuleException("E-mail ou senha inválidos"));
-        if (!user.isActive() || !encoder.matches(request.password(), user.getPasswordHash())) throw new BusinessRuleException("E-mail ou senha inválidos");
+        UserAccount user = users.findByEmail(InputSanitizer.email(request.email())).orElseThrow(() -> new UnauthorizedException("E-mail ou senha inválidos"));
+        if (!user.isActive() || !encoder.matches(request.password(), user.getPasswordHash())) throw new UnauthorizedException("E-mail ou senha inválidos");
         return new AuthResponse(jwt.generate(user), "Bearer", jwt.expirationSeconds(), UserResponse.from(user));
     }
     private String required(String value, String field) { String sanitized = InputSanitizer.text(value); if (sanitized == null) throw new BusinessRuleException(field + " é obrigatório"); return sanitized; }

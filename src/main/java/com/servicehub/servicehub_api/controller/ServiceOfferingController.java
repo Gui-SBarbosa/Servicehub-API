@@ -14,7 +14,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Tag(name = "Serviços", description = "Catálogo de serviços publicados pelos prestadores")
 @RestController @RequestMapping("/api/v1/services")
@@ -39,13 +41,18 @@ public class ServiceOfferingController {
     @Operation(summary = "Publica um novo serviço", description = "Somente usuários com papel PROVIDER podem publicar.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Serviço criado"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "400", description = "Payload inválido", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Usuário sem papel PROVIDER", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) public ServiceOfferingResponse create(@Valid @RequestBody ServiceOfferingRequest request) { return service.create(request); }
+    @PostMapping public ResponseEntity<ServiceOfferingResponse> create(@Valid @RequestBody ServiceOfferingRequest request, UriComponentsBuilder uriBuilder) {
+        ServiceOfferingResponse created = service.create(request);
+        return ResponseEntity.created(uriBuilder.path("/api/v1/services/{id}").buildAndExpand(created.id()).toUri()).body(created);
+    }
 
     @Operation(summary = "Atualiza um serviço existente", description = "Somente o prestador dono do serviço ou um ADMIN pode atualizar.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Serviço atualizado"),
+            @ApiResponse(responseCode = "403", description = "Usuário não é o dono do serviço nem ADMIN", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Serviço não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PutMapping("/{id}") public ServiceOfferingResponse update(@PathVariable Long id, @Valid @RequestBody ServiceOfferingRequest request) { return service.update(id, request); }
@@ -53,6 +60,7 @@ public class ServiceOfferingController {
     @Operation(summary = "Desativa um serviço (exclusão lógica)")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Serviço desativado"),
+            @ApiResponse(responseCode = "403", description = "Usuário não é o dono do serviço nem ADMIN", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Serviço não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void deactivate(@PathVariable Long id) { service.deactivate(id); }

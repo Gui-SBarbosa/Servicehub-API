@@ -11,9 +11,10 @@ import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Tag(name = "Solicitações de serviço", description = "Ciclo de contratação de um serviço, do pedido à conclusão")
 @RestController @RequestMapping("/api/v1/service-requests")
@@ -23,9 +24,15 @@ public class ServiceRequestController {
     @Operation(summary = "Contrata um serviço", description = "Somente usuários com papel CLIENT podem contratar.")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Solicitação criada"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "400", description = "Payload inválido", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "403", description = "Usuário sem papel CLIENT", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "404", description = "Serviço não encontrado", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
+            @ApiResponse(responseCode = "409", description = "Serviço inativo", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
-    @PostMapping @ResponseStatus(HttpStatus.CREATED) public ServiceRequestResponse create(@Valid @RequestBody ServiceRequestCreateRequest request) { return service.create(request); }
+    @PostMapping public ResponseEntity<ServiceRequestResponse> create(@Valid @RequestBody ServiceRequestCreateRequest request, UriComponentsBuilder uriBuilder) {
+        ServiceRequestResponse created = service.create(request);
+        return ResponseEntity.created(uriBuilder.path("/api/v1/service-requests/{id}").buildAndExpand(created.id()).toUri()).body(created);
+    }
 
     @Operation(summary = "Lista as solicitações do cliente autenticado")
     @ApiResponses(@ApiResponse(responseCode = "200", description = "Página de solicitações"))
@@ -38,8 +45,9 @@ public class ServiceRequestController {
     @Operation(summary = "Atualiza o status de uma solicitação", description = "Valida a máquina de estados e a autorização entre cliente, prestador e admin.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Status atualizado"),
+            @ApiResponse(responseCode = "403", description = "Usuário sem permissão para esta solicitação ou transição", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "404", description = "Solicitação não encontrada", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
-            @ApiResponse(responseCode = "400", description = "Transição de status inválida ou usuário sem permissão", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
+            @ApiResponse(responseCode = "409", description = "Transição de status inválida", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PatchMapping("/{id}/status") public ServiceRequestResponse updateStatus(@PathVariable Long id, @Valid @RequestBody ServiceRequestStatusRequest request) { return service.updateStatus(id, request); }
 }
