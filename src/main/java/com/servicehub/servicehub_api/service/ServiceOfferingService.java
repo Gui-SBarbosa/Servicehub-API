@@ -39,17 +39,13 @@ public class ServiceOfferingService {
 
     public ServiceOfferingResponse create(ServiceOfferingRequest request) {
         UserAccount user = current.get();
-        if (user.getRole() != Role.PROVIDER)
-            throw new ForbiddenException("Somente prestadores podem publicar serviços");
         return ServiceOfferingResponse.from(services.save(new ServiceOffering(required(request.title(), "Título"),
-                InputSanitizer.text(request.description()), request.price(), request.category(), user)));
+                InputSanitizer.html(request.description()), request.price(), request.category(), user)));
     }
 
     @Transactional(readOnly = true)
     public Page<ServiceOfferingResponse> mine(Pageable pageable) {
         UserAccount user = current.get();
-        if (user.getRole() != Role.PROVIDER)
-            throw new ForbiddenException("Somente prestadores possuem serviços publicados");
         return services.findByProviderId(user.getId(), SortSanitizer.restrict(pageable, ALLOWED_SORT))
                 .map(ServiceOfferingResponse::from);
     }
@@ -57,7 +53,7 @@ public class ServiceOfferingService {
     public ServiceOfferingResponse update(Long id, ServiceOfferingRequest request) {
         ServiceOffering service = get(id);
         authorizeProviderOrAdmin(service);
-        service.update(required(request.title(), "Título"), InputSanitizer.text(request.description()), request.price(),
+        service.update(required(request.title(), "Título"), InputSanitizer.html(request.description()), request.price(),
                 request.category());
         return ServiceOfferingResponse.from(service);
     }

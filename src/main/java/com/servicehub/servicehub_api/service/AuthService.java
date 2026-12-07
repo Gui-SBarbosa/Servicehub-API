@@ -17,7 +17,7 @@ public class AuthService {
     public UserResponse register(RegisterRequest request) {
         if (request.role() == Role.ADMIN) throw new BusinessRuleException("O cadastro público não permite papel ADMIN");
         String email = InputSanitizer.email(request.email()); if (users.existsByEmail(email)) throw new DuplicateResourceException("Já existe usuário com este e-mail");
-        UserAccount user = new UserAccount(required(request.fullName(), "Nome"), email, encoder.encode(request.password()), request.role(), InputSanitizer.text(request.phone()), InputSanitizer.text(request.bio()), InputSanitizer.text(request.avatarUrl()));
+        UserAccount user = new UserAccount(required(request.fullName(), "Nome"), email, encoder.encode(request.password()), request.role(), InputSanitizer.text(request.phone()), InputSanitizer.html(request.bio()), InputSanitizer.text(request.avatarUrl()));
         return UserResponse.from(users.save(user));
     }
     @Transactional(readOnly = true) public AuthResponse login(LoginRequest request) {

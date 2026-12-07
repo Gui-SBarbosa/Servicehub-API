@@ -32,7 +32,12 @@ public class UserAccount {
         this.fullName = fullName; this.email = email; this.passwordHash = passwordHash; this.role = role;
         this.phone = phone; this.bio = bio; this.avatarUrl = avatarUrl;
     }
+    public void update(String fullName, String phone, String bio, String avatarUrl) {
+        this.fullName = fullName; this.phone = phone; this.bio = bio; this.avatarUrl = avatarUrl;
+    }
+    public void changeRole(Role role) { this.role = role; }
     public void deactivate() { this.active = false; }
+    public void activate() { this.active = true; }
     @PrePersist void created() { LocalDateTime now = LocalDateTime.now(); createdAt = now; updatedAt = now; }
     @PreUpdate void updated() { updatedAt = LocalDateTime.now(); }
 }

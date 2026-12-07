@@ -15,6 +15,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -36,6 +37,7 @@ public class ServiceOfferingController {
 
     @Operation(summary = "Lista os serviços do prestador autenticado")
     @ApiResponses(@ApiResponse(responseCode = "200", description = "Página de serviços do prestador"))
+    @PreAuthorize("hasRole('PROVIDER')")
     @GetMapping("/mine") public Page<ServiceOfferingResponse> mine(@PageableDefault(size = 20, sort = "id") Pageable pageable) { return service.mine(pageable); }
 
     @Operation(summary = "Publica um novo serviço", description = "Somente usuários com papel PROVIDER podem publicar.")
@@ -44,6 +46,7 @@ public class ServiceOfferingController {
             @ApiResponse(responseCode = "400", description = "Payload inválido", content = @Content(schema = @Schema(implementation = ProblemDetail.class))),
             @ApiResponse(responseCode = "403", description = "Usuário sem papel PROVIDER", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
+    @PreAuthorize("hasRole('PROVIDER')")
     @PostMapping public ResponseEntity<ServiceOfferingResponse> create(@Valid @RequestBody ServiceOfferingRequest request, UriComponentsBuilder uriBuilder) {
         ServiceOfferingResponse created = service.create(request);
         return ResponseEntity.created(uriBuilder.path("/api/v1/services/{id}").buildAndExpand(created.id()).toUri()).body(created);

@@ -1,6 +1,7 @@
 package com.servicehub.servicehub_api.controller;
 import com.servicehub.servicehub_api.dto.*;
 import com.servicehub.servicehub_api.service.AuthService;
+import com.servicehub.servicehub_api.service.CurrentUserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -16,7 +17,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Tag(name = "Autenticação", description = "Cadastro e login de clientes e prestadores")
 @RestController @RequestMapping("/api/v1/auth")
 public class AuthController {
-    private final AuthService service; public AuthController(AuthService service) { this.service = service; }
+    private final AuthService service; private final CurrentUserService current;
+    public AuthController(AuthService service, CurrentUserService current) { this.service = service; this.current = current; }
 
     @Operation(summary = "Cadastra um novo usuário", description = "A senha nunca é retornada na resposta.")
     @ApiResponses({
@@ -35,4 +37,8 @@ public class AuthController {
             @ApiResponse(responseCode = "401", description = "E-mail ou senha inválidos, ou conta desativada", content = @Content(schema = @Schema(implementation = ProblemDetail.class)))
     })
     @PostMapping("/login") public AuthResponse login(@Valid @RequestBody LoginRequest request) { return service.login(request); }
+
+    @Operation(summary = "Retorna o usuário autenticado")
+    @ApiResponses(@ApiResponse(responseCode = "200", description = "Usuário autenticado"))
+    @GetMapping("/me") public UserResponse me() { return UserResponse.from(current.get()); }
 }
