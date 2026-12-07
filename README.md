@@ -1,5 +1,7 @@
 # ServiceHub API
 
+[![CI](https://github.com/Gui-SBarbosa/Servicehub-API/actions/workflows/ci.yml/badge.svg)](https://github.com/Gui-SBarbosa/Servicehub-API/actions/workflows/ci.yml)
+
 API REST que conecta empresas que precisam contratar serviços a prestadores. Empresas se cadastram como `CLIENT`, prestadores publicam serviços como `PROVIDER` e usuários `ADMIN` administram a plataforma.
 
 ## Funcionalidades
@@ -95,7 +97,7 @@ Inicie o PostgreSQL, configure o `.env` e execute:
 .\mvnw.cmd spring-boot:run
 ```
 
-A API inicia em `http://localhost:8080`.
+A API inicia em `http://localhost:8090`.
 
 ## Executar com Docker
 
@@ -166,31 +168,38 @@ Authorization: Bearer <accessToken>
 
 | Método | Endpoint | Descrição |
 | --- | --- | --- |
+| `GET` | `/api/v1/info` | Status operacional da API. |
 | `POST` | `/api/v1/auth/register` | Cria uma conta de cliente ou prestador. |
 | `POST` | `/api/v1/auth/login` | Retorna um token de acesso JWT. |
-| `GET` | `/api/v1/services` | Lista serviços ativos (paginado). |
+| `GET` | `/api/v1/services` | Lista serviços ativos (paginado, com filtros). |
 | `GET` | `/api/v1/services/{id}` | Busca um serviço. |
-| `GET` | `/health` | Health check da aplicação. |
+| `GET` | `/api/v1/services/{id}/reviews` | Lista as avaliações públicas de um serviço. |
+| `GET` | `/api/v1/reviews/{id}` | Busca uma avaliação. |
 | `GET` | `/actuator/health` | Health check do Spring Boot. |
 
 ### Autenticados
 
 | Método | Endpoint | Papel necessário | Descrição |
 | --- | --- | --- | --- |
-| `GET` | `/api/v1/users/me` | Qualquer | Retorna o usuário atual. |
+| `GET` | `/api/v1/auth/me` | Qualquer | Retorna o usuário autenticado atual. |
 | `POST` | `/api/v1/services` | `PROVIDER` | Publica um serviço. |
-| `GET` | `/api/v1/services/mine` | `PROVIDER` | Lista os serviços do prestador (paginado). |
 | `PUT` | `/api/v1/services/{id}` | Prestador dono ou `ADMIN` | Atualiza um serviço. |
 | `DELETE` | `/api/v1/services/{id}` | Prestador dono ou `ADMIN` | Desativa logicamente um serviço. |
-| `POST` | `/api/v1/service-requests` | `CLIENT` | Contrata um serviço. |
-| `GET` | `/api/v1/service-requests/mine` | `CLIENT` | Lista as solicitações do cliente (paginado). |
-| `GET` | `/api/v1/service-requests/provider` | `PROVIDER` | Lista solicitações dos serviços do prestador (paginado). |
+| `POST` | `/api/v1/service-requests` | `CLIENT` ou `PROVIDER` | Contrata um serviço (ninguém contrata o próprio). |
+| `GET` | `/api/v1/service-requests` | Qualquer | Lista as solicitações do usuário (filtros `status`, `role=client\|provider`; `ADMIN` vê todas). |
+| `GET` | `/api/v1/service-requests/{id}` | Cliente/prestador envolvido ou `ADMIN` | Busca uma solicitação. |
 | `PATCH` | `/api/v1/service-requests/{id}/status` | Cliente/prestador envolvido ou `ADMIN` | Altera o status conforme a máquina de estados. |
-| `POST` | `/api/v1/reviews` | Cliente da solicitação | Cria uma avaliação para solicitação concluída. |
+| `POST` | `/api/v1/service-requests/{id}/reviews` | Cliente da solicitação | Cria uma avaliação para solicitação concluída. |
+| `GET` | `/api/v1/users` | `ADMIN` | Lista usuários (paginado). |
+| `GET` | `/api/v1/users/{id}` | Qualquer | Busca um usuário por id. |
+| `PUT` | `/api/v1/users/{id}` | Qualquer (apenas o próprio, salvo `ADMIN`) | Atualiza dados do usuário. |
+| `PATCH` | `/api/v1/users/{id}/role` | `ADMIN` | Altera o papel de um usuário. |
+| `PATCH` | `/api/v1/users/{id}/active` | `ADMIN` | Ativa ou desativa um usuário. |
+| `DELETE` | `/api/v1/users/{id}` | `ADMIN` | Remove um usuário. |
 
-Os endpoints de listagem aceitam os parâmetros padrão do Spring Data (`page`, `size`, `sort`); cada recurso só aceita ordenação pelos campos que expõe (id, datas e os próprios campos do domínio).
+Os endpoints de listagem aceitam os parâmetros padrão do Spring Data (`page`, `size`, `sort`); cada recurso só aceita ordenação pelos campos que expõe (id, datas e os próprios campos do domínio). Paginação é limitada a 100 itens por página.
 
-A documentação interativa OpenAPI está disponível em `/swagger-ui/index.html` enquanto a aplicação estiver em execução.
+A documentação interativa OpenAPI está disponível em `/docs` enquanto a aplicação estiver em execução.
 
 ## Exemplo de criação de serviço
 
@@ -248,3 +257,8 @@ src/main/resources
 - Contas desativadas não conseguem autenticar e são rejeitadas mesmo que possuam token ainda não expirado.
 - As entradas são validadas com Jakarta Bean Validation e normalizadas antes da persistência.
 - As consultas usam binding de parâmetros do Spring Data JPA; nenhuma entrada do usuário é concatenada em SQL.
+
+## Decisões de arquitetura e diagnóstico
+
+- [`docs/adr/`](docs/adr) — decisões de arquitetura registradas (ADRs).
+- [`docs/diagnostico.md`](docs/diagnostico.md) — problemas reais encontrados durante o desenvolvimento, causa e correção.
